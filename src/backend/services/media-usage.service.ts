@@ -109,6 +109,12 @@ export class MediaUsageService {
         continue;
       }
 
+      // Rule 3: Treat as a reference only if image.deletedAt === null OR product.deletedAt !== null.
+      // If image.deletedAt !== null AND product.deletedAt === null, skip it (individually soft-deleted from active product).
+      if (pImg.deletedAt !== null && (!pImg.product || pImg.product.deletedAt === null)) {
+        continue;
+      }
+
       const isArchived = Boolean(pImg.deletedAt || pImg.product?.deletedAt);
 
       references.push({
