@@ -9,6 +9,8 @@ const productListQuerySchema = z.object({
   q: z.string().optional(),
   min_price: z.coerce.number().min(0).optional(),
   max_price: z.coerce.number().min(0).optional(),
+  inStock: z.enum(["true", "false"]).optional(),
+  minRating: z.coerce.number().min(1).max(5).optional(),
   sort: z.enum(["featured", "bestsellers", "newest", "oldest", "price_asc", "price_desc", "name_asc", "name_desc"]).optional(),
 }).refine(data => {
   if (data.min_price !== undefined && data.max_price !== undefined) {

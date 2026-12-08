@@ -10,22 +10,26 @@ export const getProducts = asyncHandler(async (req: Request, res: Response) => {
   const {
     page,
     limit,
-    search,
+    q,
     category,
     brand,
-    minPrice,
-    maxPrice,
+    min_price,
+    max_price,
+    inStock,
+    minRating,
     sort
   } = req.query;
 
   const options = {
     page: page ? parseInt(page as string, 10) : 1,
     limit: limit ? parseInt(limit as string, 10) : 20,
-    search: search as string,
+    search: q as string,
     category: category as string,
     brand: brand as string,
-    minPrice: minPrice ? parseFloat(minPrice as string) : undefined,
-    maxPrice: maxPrice ? parseFloat(maxPrice as string) : undefined,
+    minPrice: min_price !== undefined ? Number(min_price) : undefined,
+    maxPrice: max_price !== undefined ? Number(max_price) : undefined,
+    inStock: inStock === "true",
+    minRating: minRating !== undefined ? Number(minRating) : undefined,
     sort: sort as string,
   };
 

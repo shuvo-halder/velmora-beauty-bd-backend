@@ -11,7 +11,7 @@ import { env } from "../../config/env";
 
 export const register = async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { firstName, lastName, password } = req.body;
+    const { firstName, lastName, password, phone } = req.body;
     const email = req.body.email?.trim().toLowerCase();
 
     const existingCustomer = await prisma.customer.findUnique({
@@ -23,6 +23,9 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
         return next(new AppError("Email already registered but not verified. Please verify your email or request a new verification link.", 400, "UNVERIFIED_EMAIL"));
       }
       return next(new AppError("Email already in use", 400, "BAD_REQUEST"));
+    }
+    if (phone && await prisma.customer.findUnique({ where: { phone } })) {
+      return next(new AppError("Phone number already in use", 400, "PHONE_ALREADY_REGISTERED"));
     }
 
     const salt = await bcrypt.genSalt(12);
@@ -37,6 +40,7 @@ export const register = async (req: Request, res: Response, next: NextFunction) 
         firstName,
         lastName,
         email,
+        phone,
         passwordHash,
         emailVerified: false,
         verificationToken: verificationTokenHash,

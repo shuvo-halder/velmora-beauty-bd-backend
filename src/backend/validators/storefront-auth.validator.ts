@@ -13,6 +13,7 @@ export const customerRegisterSchema = z.object({
   lastName: z.string().optional(),
   email: z.string().email("Invalid email address"),
   password: customerStrongPasswordSchema,
+  phone: z.string().regex(/^\+8801[3-9]\d{8}$/, "Invalid Bangladesh mobile number").optional(),
 });
 
 export const customerLoginSchema = z.object({

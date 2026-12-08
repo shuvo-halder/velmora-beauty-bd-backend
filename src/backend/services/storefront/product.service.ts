@@ -12,6 +12,8 @@ interface GetProductsOptions {
   brand?: string;
   minPrice?: number;
   maxPrice?: number;
+  inStock?: boolean;
+  minRating?: number;
   sort?: string;
 }
 
@@ -65,9 +67,9 @@ export class StorefrontProductService {
 
     if (options.search) {
       where.OR = [
-        { name: { contains: options.search } },
-        { slug: { contains: options.search } },
-        { description: { contains: options.search } },
+        { name: { contains: options.search, mode: "insensitive" } },
+        { slug: { contains: options.search, mode: "insensitive" } },
+        { description: { contains: options.search, mode: "insensitive" } },
       ];
     }
 
@@ -79,8 +81,28 @@ export class StorefrontProductService {
 
     if (options.brand) {
       where.brand = {
-        slug: options.brand,
+        slug: { in: options.brand.split(",").filter(Boolean) },
       };
+    }
+
+    if (options.inStock) {
+      where.AND = [
+        ...(where.AND as Prisma.ProductWhereInput[] || []),
+        { OR: [
+          { trackInventory: false },
+          { inventory: { is: { quantityAvailable: { gt: 0 } } } },
+          { variants: { some: { isActive: true, deletedAt: null, inventories: { some: { quantityAvailable: { gt: 0 } } } } } },
+        ] },
+      ];
+    }
+
+    if (options.minRating) {
+      const ratings = await prisma.review.groupBy({
+        by: ["productId"],
+        where: { status: "APPROVED", deletedAt: null },
+        _avg: { rating: true },
+      });
+      where.id = { in: ratings.filter(row => (row._avg.rating || 0) >= options.minRating!).map(row => row.productId) };
     }
 
     // Price filtering
@@ -91,8 +113,9 @@ export class StorefrontProductService {
       if (options.minPrice !== undefined) priceFilter.gte = options.minPrice;
       if (options.maxPrice !== undefined) priceFilter.lte = options.maxPrice;
 
-      where.OR = [
-        ...(where.OR as Prisma.ProductWhereInput[] || []),
+      where.AND = [
+        ...(where.AND as Prisma.ProductWhereInput[] || []),
+        { OR: [
         { price: priceFilter },
         {
           variants: {
@@ -103,6 +126,7 @@ export class StorefrontProductService {
             }
           }
         }
+        ] }
       ];
     }
 

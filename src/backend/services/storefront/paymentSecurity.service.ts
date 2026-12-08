@@ -26,15 +26,15 @@ export interface VerificationResult {
 // Security Configuration Helper for Payment Secrets
 function getPaymentEnv() {
   return {
-    stripeSecretKey: process.env.STRIPE_SECRET_KEY || "dummy_stripe_secret_key",
-    stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "dummy_stripe_webhook_secret",
-    bkashAppKey: process.env.BKASH_APP_KEY || "dummy_bkash_app_key",
-    bkashAppSecret: process.env.BKASH_APP_SECRET || "dummy_bkash_app_secret",
-    bkashWebhookSecret: process.env.BKASH_WEBHOOK_SECRET || "dummy_bkash_webhook_secret",
-    nagadMerchantId: process.env.NAGAD_MERCHANT_ID || "dummy_nagad_merchant_id",
-    nagadWebhookSecret: process.env.NAGAD_WEBHOOK_SECRET || "dummy_nagad_webhook_secret",
-    sslStoreId: process.env.SSLCOMMERZ_STORE_ID || "dummy_ssl_store_id",
-    sslStorePass: process.env.SSLCOMMERZ_STORE_PASSWORD || "dummy_ssl_store_pass",
+    stripeSecretKey: process.env.STRIPE_SECRET_KEY || "",
+    stripeWebhookSecret: process.env.STRIPE_WEBHOOK_SECRET || "",
+    bkashAppKey: process.env.BKASH_APP_KEY || "",
+    bkashAppSecret: process.env.BKASH_APP_SECRET || "",
+    bkashWebhookSecret: process.env.BKASH_WEBHOOK_SECRET || "",
+    nagadMerchantId: process.env.NAGAD_MERCHANT_ID || "",
+    nagadWebhookSecret: process.env.NAGAD_WEBHOOK_SECRET || "",
+    sslStoreId: process.env.SSLCOMMERZ_STORE_ID || "",
+    sslStorePass: process.env.SSLCOMMERZ_STORE_PASSWORD || "",
   };
 }
 
@@ -50,6 +50,7 @@ export class StripeSecurityAdapter {
   static verifyWebhookSignature(rawBody: Buffer | string, signatureHeader?: string): boolean {
     if (!signatureHeader) return false;
     const env = getPaymentEnv();
+    if (!env.stripeWebhookSecret) return false;
     const parts = signatureHeader.split(",");
     let timestamp = "";
     const signatures: string[] = [];
@@ -115,6 +116,7 @@ export class BkashSecurityAdapter {
   static verifyWebhookSignature(payload: any, signatureHeader?: string): boolean {
     if (!signatureHeader) return false;
     const env = getPaymentEnv();
+    if (!env.bkashWebhookSecret) return false;
     const rawString = typeof payload === "string" ? payload : JSON.stringify(payload);
     
     const expectedSig = crypto
@@ -161,6 +163,7 @@ export class NagadSecurityAdapter {
   static verifyWebhookSignature(payload: any, signatureHeader?: string): boolean {
     if (!signatureHeader) return false;
     const env = getPaymentEnv();
+    if (!env.nagadWebhookSecret) return false;
     const rawString = typeof payload === "string" ? payload : JSON.stringify(payload);
 
     const expectedSig = crypto
@@ -207,6 +210,7 @@ export class SSLCommerzSecurityAdapter {
    */
   static verifyWebhookSignature(payload: any, signatureHeader?: string): boolean {
     const env = getPaymentEnv();
+    if (!env.sslStorePass) return false;
     const verifySign = signatureHeader || payload.verify_sign || payload.verify_key;
     if (!verifySign) return false;
 
@@ -299,18 +303,7 @@ export class PaymentSecurityService {
         parsedResult = SSLCommerzSecurityAdapter.parseWebhookPayload(payload);
         break;
       case "COD":
-        // Cash on delivery webhooks/manual verifications
-        verified = true;
-        parsedResult = {
-          verified: true,
-          isSuccess: true,
-          paymentId: payload.paymentId,
-          orderId: payload.orderId,
-          amount: payload.amount ? new Prisma.Decimal(payload.amount) : undefined,
-          currency: payload.currency || "BDT",
-          rawPayload: payload,
-        };
-        break;
+        throw new AppError("COD does not accept public payment webhooks", 400, "UNSUPPORTED_PROVIDER");
       default:
         throw new AppError(`Unsupported payment provider: ${provider}`, 400, "UNSUPPORTED_PROVIDER");
     }
@@ -426,6 +419,9 @@ export class PaymentSecurityService {
 
       if (!payment) {
         throw new AppError(`Payment record not found for ID ${paymentId}`, 404, "PAYMENT_NOT_FOUND");
+      }
+      if (payment.provider !== provider.toUpperCase()) {
+        throw new AppError("Payment provider does not match", 400, "PROVIDER_MISMATCH");
       }
 
       // Verify order identity if orderId supplied in webhook

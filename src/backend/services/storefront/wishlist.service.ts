@@ -16,6 +16,8 @@ export class StorefrontWishlistService {
                 price: true,
                 status: true,
                 isActive: true,
+                trackInventory: true,
+                inventory: { select: { quantityAvailable: true } },
                 images: {
                   where: { isPrimary: true },
                   take: 1,
@@ -28,6 +30,7 @@ export class StorefrontWishlistService {
                     sku: true,
                     price: true,
                     compareAtPrice: true,
+                    inventories: { select: { quantityAvailable: true } },
                   },
                 },
               },
@@ -52,6 +55,8 @@ export class StorefrontWishlistService {
                   price: true,
                   status: true,
                   isActive: true,
+                  trackInventory: true,
+                  inventory: { select: { quantityAvailable: true } },
                   images: {
                     where: { isPrimary: true },
                     take: 1,
@@ -64,6 +69,7 @@ export class StorefrontWishlistService {
                       sku: true,
                       price: true,
                       compareAtPrice: true,
+                    inventories: { select: { quantityAvailable: true } },
                     },
                   },
                 },

@@ -7,6 +7,7 @@ import { CartIdentifier, StorefrontCartService } from "./cart.service";
 import { calculateCouponDiscount } from "../../utils/couponCalculator";
 import { calculateShippingFee } from "../../utils/shippingCalculator";
 import { calculateTax } from "../../utils/taxCalculator";
+import { isSSLCommerzAvailable } from "./sslcommerz.service";
 
 import { mapOrderToStorefrontDTO } from "../../dtos/storefront/mappers";
 
@@ -428,6 +429,12 @@ export class StorefrontCheckoutService {
     const normalizedPaymentMethod = (paymentMethod || "").toUpperCase();
     if (!supportedProviders.includes(normalizedPaymentMethod)) {
       throw new AppError(`Invalid payment method: ${paymentMethod}`, 400, "INVALID_PAYMENT_METHOD");
+    }
+    if (normalizedPaymentMethod === "SSLCOMMERZ") {
+      if (!identifier.customerId) throw new AppError("Sign in to use online payment", 401, "PAYMENT_LOGIN_REQUIRED");
+      if (!isSSLCommerzAvailable()) throw new AppError("SSLCommerz is not configured", 503, "PAYMENT_PROVIDER_UNAVAILABLE");
+    } else if (normalizedPaymentMethod !== "COD") {
+      throw new AppError("This payment provider is unavailable", 503, "PAYMENT_PROVIDER_UNAVAILABLE");
     }
 
     // Perform complete checkout execution within a strict database transaction

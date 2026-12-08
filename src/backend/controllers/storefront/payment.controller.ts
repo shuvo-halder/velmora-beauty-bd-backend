@@ -1,6 +1,32 @@
 import { Response, NextFunction, Request } from "express";
 import { CustomerAuthRequest } from "../../middlewares/customerAuth";
 import { StorefrontPaymentService } from "../../services/storefront/payment.service";
+import { SSLCommerzService, isSSLCommerzAvailable } from "../../services/storefront/sslcommerz.service";
+
+export const getPaymentMethods = (_req: Request, res: Response) => {
+  res.json({ status: "success", data: { cod: true, sslcommerz: isSSLCommerzAvailable() } });
+};
+
+export const handleSSLCommerzIPN = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    await SSLCommerzService.validateNotification(req.body);
+    res.status(200).json({ status: "success" });
+  } catch (error) { next(error); }
+};
+
+export const handleSSLCommerzReturn = async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    if (req.params.outcome === "success") {
+      try {
+        const { orderId, paymentId } = await SSLCommerzService.validateNotification(req.body);
+        return res.redirect(303, SSLCommerzService.resultUrl(orderId, paymentId));
+      } catch {
+        return res.redirect(303, SSLCommerzService.resultUrl());
+      }
+    }
+    return res.redirect(303, SSLCommerzService.resultUrl());
+  } catch (error) { next(error); }
+};
 
 export const getMyPayments = async (
   req: CustomerAuthRequest,
@@ -60,7 +86,9 @@ export const initiatePayment = async (
     const customerId = req.customer!.id;
     const { orderId, provider } = req.body;
 
-    const result = await StorefrontPaymentService.initiatePayment(customerId, orderId, provider);
+    const result = provider === "SSLCOMMERZ"
+      ? await SSLCommerzService.initiate(customerId, orderId)
+      : await StorefrontPaymentService.initiatePayment(customerId, orderId, provider);
 
     res.status(200).json({
       status: "success",

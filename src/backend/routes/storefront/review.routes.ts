@@ -38,7 +38,7 @@ router.post("/:productId/guest", validateBody(guestReviewSchema.omit({ productId
 // Authenticated actions
 router.get("/me/history", requireCustomerAuth, getMyReviews);
 router.post("/:productId/eligibility", requireCustomerAuth, checkAuthenticatedEligibility);
-router.post("/:productId", requireCustomerAuth, validateBody(authenticatedReviewSchema.omit({ productId: true })), submitAuthenticatedReview);
 router.post("/upload-image", uploadLimiter, upload.single("image"), uploadReviewImage);
+router.post("/:productId", requireCustomerAuth, validateBody(authenticatedReviewSchema.omit({ productId: true })), submitAuthenticatedReview);
 
 export default router;
