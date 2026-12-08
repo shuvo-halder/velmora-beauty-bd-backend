@@ -71,7 +71,6 @@ export class StorefrontContentService {
         isActive: true,
         deletedAt: null,
         isGlobal: true,
-        productFaqs: { none: {} },
       },
       include: {
         category: true,
