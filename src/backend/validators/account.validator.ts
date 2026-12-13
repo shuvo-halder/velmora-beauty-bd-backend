@@ -45,10 +45,10 @@ export const updateNotificationPrefSchema = z.object({
 });
 
 export const requestMobileChangeSchema = z.object({
-  newPhone: z.string().min(1, "New phone is required"),
+  newPhone: z.string().trim().regex(/^(?:01[3-9]\d{8}|\+8801[3-9]\d{8})$/, "Invalid Bangladesh mobile number"),
 });
 
 export const verifyMobileChangeSchema = z.object({
-  newPhone: z.string().min(1, "New phone is required"),
-  otp: z.string().length(6, "OTP must be 6 digits"),
+  newPhone: z.string().trim().regex(/^(?:01[3-9]\d{8}|\+8801[3-9]\d{8})$/, "Invalid Bangladesh mobile number"),
+  otp: z.string().regex(/^\d{6}$/, "OTP must be 6 digits"),
 });

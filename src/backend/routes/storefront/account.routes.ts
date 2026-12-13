@@ -41,7 +41,7 @@ import {
   markAllAsRead,
 } from "../../controllers/storefront/notification.controller";
 import { requireCustomerAuth } from "../../middlewares/customerAuth";
-import { verifyEmailLimiter } from "../../middlewares/rateLimiter";
+import { otpRequestLimiter, verifyEmailLimiter } from "../../middlewares/rateLimiter";
 import { validateBody, validateParamsUUID } from "../../middlewares/validation";
 import {
   updateProfileSchema,
@@ -71,8 +71,8 @@ router.put("/email", validateBody(updateEmailSchema), updateEmail);
 router.post("/verify-email-change", verifyEmailLimiter, verifyEmailChange);
 
 // Mobile updates
-router.post("/mobile", validateBody(requestMobileChangeSchema), requestMobileChange);
-router.post("/verify-mobile-change", validateBody(verifyMobileChangeSchema), verifyMobileChange);
+router.post("/mobile", otpRequestLimiter, validateBody(requestMobileChangeSchema), requestMobileChange);
+router.post("/verify-mobile-change", verifyEmailLimiter, validateBody(verifyMobileChangeSchema), verifyMobileChange);
 
 router.put("/password", validateBody(changePasswordSchema), changePassword);
 
