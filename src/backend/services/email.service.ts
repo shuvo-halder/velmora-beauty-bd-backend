@@ -2,7 +2,7 @@ import { prisma } from "../config/db";
 import nodemailer from "nodemailer";
 import { AppError } from "../utils/AppError";
 import { logger } from "../config/logger";
-import { getVerificationEmailHtml, getEmailChangeHtml, getPasswordResetHtml, getOrderConfirmationHtml, getOrderProcessingHtml, getOrderConfirmedHtml, getOrderCancelledHtml, getPaymentSuccessHtml, getPaymentFailedHtml, getOrderShippedHtml, getOrderDeliveredHtml, getReturnRequestedHtml, getReturnApprovedHtml, getReturnRejectedHtml, getReturnReceivedHtml, getRefundRequestedHtml, getRefundCompletedHtml, getRefundRejectedHtml, getAdminOrderNotificationHtml, getAdminPaymentFailedHtml, getAdminLowStockHtml, getAdminReturnRequestedHtml, getAdminRefundHtml, getStaffAssignmentHtml } from "./email/templates";
+import { getBaseTemplate, getVerificationEmailHtml, getEmailChangeHtml, getPasswordResetHtml, getOrderConfirmationHtml, getOrderProcessingHtml, getOrderConfirmedHtml, getOrderCancelledHtml, getPaymentSuccessHtml, getPaymentFailedHtml, getOrderShippedHtml, getOrderDeliveredHtml, getReturnRequestedHtml, getReturnApprovedHtml, getReturnRejectedHtml, getReturnReceivedHtml, getRefundRequestedHtml, getRefundCompletedHtml, getRefundRejectedHtml, getAdminOrderNotificationHtml, getAdminPaymentFailedHtml, getAdminLowStockHtml, getAdminReturnRequestedHtml, getAdminRefundHtml, getStaffAssignmentHtml } from "./email/templates";
 
 export class EmailService {
   public transporter: any = {
@@ -181,6 +181,32 @@ export class EmailService {
     } catch (error: any) {
       this.logError("Email change verification delivery failed to recipient", error);
       throw new AppError("Failed to send verification email to the new address. Please try again.", 500, "EMAIL_SEND_FAILED");
+    }
+  }
+
+  async sendPhoneChangeVerificationEmail(email: string, firstName: string | null | undefined, otp: string) {
+    const displayName = firstName || "Customer";
+    const storeName = await this.getStoreName();
+    const mailOptions = {
+      to: email,
+      subject: "Verify Your New Phone Number",
+      html: getBaseTemplate(
+        "Verify Your New Phone Number",
+        `<h2>Hello, ${displayName},</h2>
+         <p>We received a request to change the phone number on your account.</p>
+         <p>Your verification code is:</p>
+         <p style="font-size:32px;font-weight:700;letter-spacing:8px;text-align:center;color:#18181b;">${otp}</p>
+         <p>This code will expire in 10 minutes and can be used only once.</p>
+         <p class="muted">Security Notice: If you did not request this change, please ignore this email and your phone number will remain unchanged.</p>`,
+        storeName,
+      ),
+    };
+
+    try {
+      await this.send(mailOptions);
+    } catch (error: any) {
+      this.logError("Phone change verification email delivery failed", error);
+      throw new AppError("Failed to send phone verification email. Please try again later.", 500, "EMAIL_SEND_FAILED");
     }
   }
 
