@@ -26,6 +26,8 @@ export interface CouponModel {
   applicableCategories?: string | null;
   applicableProducts?: string | null;
   applicableBrands?: string | null;
+  customerId?: string | null;
+  isReward?: boolean;
 }
 
 export interface CalculateCouponParams {
@@ -137,6 +139,10 @@ export function calculateCouponDiscount(params: CalculateCouponParams): CouponCa
   // 1. Active & Deleted Check
   if (!coupon.isActive || coupon.deletedAt) {
     return createInvalidResult("INVALID_COUPON", "Coupon is invalid or inactive");
+  }
+
+  if (coupon.customerId && coupon.customerId !== customerId) {
+    return createInvalidResult("CUSTOMER_REWARD_ONLY", "This coupon is assigned to another customer");
   }
 
   // 2. Date window check

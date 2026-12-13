@@ -37,6 +37,7 @@ import orderRouter from "./src/backend/routes/order.routes";
 import customerAuthRouter from "./src/backend/routes/customer-auth.routes";
 import customerProfileRouter from "./src/backend/routes/customer-profile.routes";
 import customerRouter from "./src/backend/routes/customer.routes";
+import customerRewardRouter from "./src/backend/routes/customer-reward.routes";
 import couponRouter from "./src/backend/routes/coupon.routes";
 import promotionRouter from "./src/backend/routes/promotion.routes";
 import marketingRouter from "./src/backend/routes/marketing.routes";
@@ -255,6 +256,7 @@ async function startServer() {
   apiRouter.use("/customer/auth", customerAuthRouter);
   apiRouter.use("/customer", customerProfileRouter);
   apiRouter.use("/customers", customerRouter);
+  apiRouter.use("/customer-rewards", customerRewardRouter);
   apiRouter.use("/coupons", couponRouter);
   apiRouter.use("/promotions", promotionRouter);
   apiRouter.use("/marketing", marketingRouter);

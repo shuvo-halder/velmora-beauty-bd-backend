@@ -6,6 +6,7 @@ import { AppError } from "../utils/AppError";
 import { AuditService } from "../services/audit.service";
 import { emailService } from "../services/email.service";
 import { MeasurementProtocolService } from "../services/measurement-protocol.service";
+import { CustomerRewardService } from "../services/customer-reward.service";
 
 // GET /api/v1/orders
 export const getOrders = async (req: AuthRequest, res: Response, next: NextFunction) => {
@@ -549,6 +550,11 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response, next: N
     }
 
     const updatedStatusUpper = updatedOrder.status?.toUpperCase() || "";
+    if (updatedOrder.customerId && status && ["DELIVERED", "COMPLETED"].includes(updatedStatusUpper)) {
+      CustomerRewardService.assignAutomaticReward(updatedOrder.customerId).catch((err) => {
+        console.error(`[Rewards] Failed to assign loyalty reward for order ${id}:`, err);
+      });
+    }
     const isConfirmedOrProcessing = updatedStatusUpper === "CONFIRMED" || updatedStatusUpper === "PROCESSING";
     const methodUpper = (updatedOrder.paymentMethod || "").toUpperCase();
     const isCod = methodUpper.includes("COD") || methodUpper.includes("CASH");

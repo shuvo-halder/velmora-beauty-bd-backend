@@ -2,6 +2,7 @@ import express from "express";
 import {
   getDashboard,
   getMyProfile,
+  getMyRewards,
   updateMyProfile,
   updateEmail,
   verifyEmailChange,
@@ -64,6 +65,7 @@ router.get("/profile", getMyProfile);
 router.patch("/profile", validateBody(updateProfileSchema), updateMyProfile);
 router.put("/profile", validateBody(updateProfileSchema), updateMyProfile);
 router.get("/me", getMyProfile);
+router.get("/rewards", getMyRewards);
 router.patch("/me", validateBody(updateProfileSchema), updateMyProfile);
 router.put("/me", validateBody(updateProfileSchema), updateMyProfile);
 
