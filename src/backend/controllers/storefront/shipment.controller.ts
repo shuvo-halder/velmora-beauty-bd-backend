@@ -1,20 +1,36 @@
-// TODO(stub): not implemented
-import { Request, Response } from "express";
+import { Response, NextFunction } from "express";
+import { CustomerAuthRequest } from "../../middlewares/customerAuth";
+import { StorefrontShipmentService } from "../../services/storefront/shipment.service";
 
-export const getMyShipments = (_req: Request, res: Response) => {
-  res.status(200).json({ success: true, data: [] });
+export const getMyShipments = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const page = parseInt(req.query.page as string, 10) || 1;
+    const limit = parseInt(req.query.limit as string, 10) || 10;
+    const status = req.query.status as string | undefined;
+    const data = await StorefrontShipmentService.getMyShipments(req.customer!.id, { page, limit, status });
+    res.status(200).json({ status: "success", data });
+  } catch (error) { next(error); }
 };
 
-export const getShipmentById = (_req: Request, res: Response) => {
-  res.status(501).json({ success: false, error: { code: "NOT_IMPLEMENTED", message: "Shipment details not implemented" } });
+export const getShipmentById = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const shipment = await StorefrontShipmentService.getShipmentById(req.customer!.id, req.params.shipmentId);
+    res.status(200).json({ status: "success", data: { shipment } });
+  } catch (error) { next(error); }
 };
 
-export const getOrderShipments = (_req: Request, res: Response) => {
-  res.status(200).json({ success: true, data: [] });
+export const getOrderShipments = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const data = await StorefrontShipmentService.getOrderShipments(req.customer!.id, req.params.orderId);
+    res.status(200).json({ status: "success", data });
+  } catch (error) { next(error); }
 };
 
-export const getOrderTracking = (_req: Request, res: Response) => {
-  res.status(501).json({ success: false, error: { code: "NOT_IMPLEMENTED", message: "Order tracking not implemented" } });
+export const getOrderTracking = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const data = await StorefrontShipmentService.getOrderTracking(req.customer!.id, req.params.orderId);
+    res.status(200).json({ status: "success", data });
+  } catch (error) { next(error); }
 };
 
 export class ShipmentController {
