@@ -144,19 +144,38 @@ async function startServer() {
   });
 
   // Restricted CORS configuration (Wildcard blocked in production)
-  const allowedOrigins = env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(",").map(o => o.trim()) : [];
-  if (process.env.APP_URL) {
-    allowedOrigins.push(process.env.APP_URL);
-  }
+  const normalizeOrigin = (value: string) => {
+    try {
+      const parsed = new URL(value.trim());
+      if (!['http:', 'https:'].includes(parsed.protocol) || parsed.pathname !== '/' || parsed.search || parsed.hash || parsed.username || parsed.password) {
+        return null;
+      }
+      return parsed.origin;
+    } catch {
+      return null;
+    }
+  };
+  const allowedOrigins = new Set(
+    (env.ALLOWED_ORIGINS ? env.ALLOWED_ORIGINS.split(",") : [])
+      .map(normalizeOrigin)
+      .filter((origin): origin is string => Boolean(origin))
+  );
+  const appOrigin = process.env.APP_URL ? normalizeOrigin(process.env.APP_URL) : null;
+  if (appOrigin) allowedOrigins.add(appOrigin);
 
   app.use(cors({
     origin: (origin, callback) => {
       if (!origin) return callback(null, true);
-      const isAllowed =
-        allowedOrigins.includes("*") ||
-        allowedOrigins.some((allowed) => origin === allowed || origin.startsWith(allowed)) ||
-        origin.includes("localhost") ||
-        origin.includes("127.0.0.1");
+      const normalizedRequestOrigin = normalizeOrigin(origin);
+      let isAllowed = Boolean(normalizedRequestOrigin && allowedOrigins.has(normalizedRequestOrigin));
+      if (!isAllowed && normalizedRequestOrigin) {
+        try {
+          const hostname = new URL(normalizedRequestOrigin).hostname;
+          isAllowed = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]';
+        } catch {
+          isAllowed = false;
+        }
+      }
 
       if (isAllowed) {
         callback(null, true);
