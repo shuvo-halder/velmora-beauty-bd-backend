@@ -16,15 +16,18 @@ export const handleSSLCommerzIPN = async (req: Request, res: Response, next: Nex
 
 export const handleSSLCommerzReturn = async (req: Request, res: Response, next: NextFunction) => {
   try {
+    const callbackOrderId = typeof req.body?.value_b === "string" && req.body.value_b.length > 0
+      ? req.body.value_b
+      : undefined;
     if (req.params.outcome === "success") {
       try {
         const { orderId, paymentId } = await SSLCommerzService.validateNotification(req.body);
         return res.redirect(303, SSLCommerzService.resultUrl(orderId, paymentId));
       } catch {
-        return res.redirect(303, SSLCommerzService.resultUrl());
+        return res.redirect(303, SSLCommerzService.resultUrl(callbackOrderId));
       }
     }
-    return res.redirect(303, SSLCommerzService.resultUrl());
+    return res.redirect(303, SSLCommerzService.resultUrl(callbackOrderId));
   } catch (error) { next(error); }
 };
 
