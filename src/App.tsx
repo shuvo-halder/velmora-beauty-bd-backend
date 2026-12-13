@@ -38,6 +38,7 @@ import { OrdersList } from './pages/admin/orders/OrdersList';
 import { OrderDetail } from './pages/admin/orders/OrderDetail';
 import { CustomersList } from './pages/admin/customers/CustomersList';
 import { CustomerDetail } from './pages/admin/customers/CustomerDetail';
+import { CustomerRewards } from './pages/admin/customers/CustomerRewards';
 import { CouponsList } from './pages/admin/coupons/CouponsList';
 import { PromotionsList } from './pages/admin/promotions/PromotionsList';
 import { MarketingList } from './pages/admin/marketing/MarketingList';
@@ -125,6 +126,7 @@ export default function App() {
                   <Route path="customers/:id" element={<RoutePermissionGuard module="Customers" action="read"><CustomerDetail /></RoutePermissionGuard>} />
                   <Route path="admin/customers" element={<RoutePermissionGuard module="Customers" action="read"><CustomersList /></RoutePermissionGuard>} />
                   <Route path="admin/customers/:id" element={<RoutePermissionGuard module="Customers" action="read"><CustomerDetail /></RoutePermissionGuard>} />
+                  <Route path="admin/customer-rewards" element={<RoutePermissionGuard module="Customers" action="read"><CustomerRewards /></RoutePermissionGuard>} />
 
                   <Route path="admin/coupons" element={<RoutePermissionGuard module="Coupons" action="read"><CouponsList /></RoutePermissionGuard>} />
                   <Route path="admin/promotions" element={<RoutePermissionGuard module="Promotions" action="read"><PromotionsList /></RoutePermissionGuard>} />

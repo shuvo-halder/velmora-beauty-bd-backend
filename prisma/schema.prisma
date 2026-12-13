@@ -114,6 +114,7 @@ model Customer {
   addresses              CustomerAddress[]
   sessions               CustomerSession[]
   refreshTokens          CustomerRefreshToken[]
+  rewardCoupons          Coupon[]                 @relation("CustomerRewardCoupons")
   wishlist               Wishlist?
   cart                   Cart?
   payments               Payment[]
@@ -578,10 +579,17 @@ model Coupon {
   createdAt            DateTime  @default(now())
   updatedAt            DateTime  @updatedAt
   deletedAt            DateTime?
+  customerId           String?
+  customer             Customer? @relation("CustomerRewardCoupons", fields: [customerId], references: [id], onDelete: SetNull)
+  isReward             Boolean   @default(false)
+  rewardSource         String?
+  rewardOrderCount     Int?
 
   @@index([validFrom])
   @@index([validUntil])
   @@index([isActive])
+  @@index([customerId, isReward])
+  @@unique([customerId, rewardOrderCount, isReward])
 }
 
 model Promotion {

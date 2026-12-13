@@ -38,6 +38,17 @@ export const getMyProfile = async (req: CustomerAuthRequest, res: Response, next
   }
 };
 
+export const getMyRewards = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const rewards = await prisma.coupon.findMany({
+      where: { customerId: req.customer!.id, isReward: true, deletedAt: null },
+      select: { id: true, code: true, discountType: true, discountValue: true, validFrom: true, validUntil: true, isActive: true, usedCount: true, usageLimit: true, rewardSource: true, rewardOrderCount: true },
+      orderBy: { createdAt: "desc" },
+    });
+    res.status(200).json({ status: "success", data: { rewards } });
+  } catch (error) { next(error); }
+};
+
 export const updateMyProfile = async (req: CustomerAuthRequest, res: Response, next: NextFunction) => {
   try {
     const { firstName, lastName, avatarUrl } = req.body;

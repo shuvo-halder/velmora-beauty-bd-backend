@@ -5,7 +5,8 @@ import {
   LayoutDashboard, 
   Package, 
   ShoppingCart, 
-  Users, 
+  Users,
+  Gift,
   BarChart3, 
   Settings,
   ChevronLeft,
@@ -154,6 +155,7 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
         icon: Users,
         items: [
           { label: 'Customers', href: '/customers', module: 'Customers', requiredPermission: 'Customers.read', icon: Users },
+          { label: 'Customer Rewards', href: '/admin/customer-rewards', module: 'Customers', requiredPermission: 'Customers.read', icon: Gift },
           { label: 'Active Sessions', href: '/admin/sessions', module: 'Sessions', requiredPermission: 'Sessions.read', icon: Activity }
         ]
       }
