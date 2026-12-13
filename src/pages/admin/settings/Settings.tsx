@@ -49,7 +49,7 @@ export function Settings() {
   });
 
   const mutation = useMutation({
-    mutationFn: () => updateSettings(activeTab.toLowerCase(), formData),
+    mutationFn: (payload: any) => updateSettings(activeTab.toLowerCase(), payload),
     onSuccess: (updatedData) => {
       queryClient.invalidateQueries({ queryKey: ["settings", activeTab.toLowerCase()] });
       queryClient.invalidateQueries({ queryKey: ["storefront-settings"] });
@@ -119,7 +119,14 @@ export function Settings() {
       }
     }
 
-    mutation.mutate();
+    const payload = { ...formData };
+    if (activeTab === "Store") {
+      ["location", "facebookUrl", "instagramUrl", "youtubeUrl", "tiktokUrl", "linkedinUrl"].forEach((key) => {
+        const value = payload[key];
+        payload[key] = typeof value === "string" && value.trim() ? value.trim() : null;
+      });
+    }
+    mutation.mutate(payload);
   };
 
   return (

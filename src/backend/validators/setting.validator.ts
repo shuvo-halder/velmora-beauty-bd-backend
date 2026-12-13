@@ -1,5 +1,10 @@
 import { z } from "zod";
 
+const optionalUrl = (message: string) => z.preprocess(
+  (value) => typeof value === "string" && value.trim() === "" ? null : value,
+  z.string().trim().url(message).nullable().optional(),
+);
+
 export const updateGeneralSettingsSchema = z.object({
   key: z.string(),
   value: z.string(),
@@ -99,10 +104,10 @@ export const updateStoreSettingsSchema = z.object({
   address: z.string().optional().nullable(),
   city: z.string().optional().nullable(),
   country: z.string().optional().nullable(),
-  location: z.string().url("Must be a valid Google Maps URL").optional().nullable().or(z.literal("")),
-  facebookUrl: z.string().url("Invalid Facebook URL").optional().nullable().or(z.literal("")),
-  instagramUrl: z.string().url("Invalid Instagram URL").optional().nullable().or(z.literal("")),
-  youtubeUrl: z.string().url("Invalid YouTube URL").optional().nullable().or(z.literal("")),
-  tiktokUrl: z.string().url("Invalid TikTok URL").optional().nullable().or(z.literal("")),
-  linkedinUrl: z.string().url("Invalid LinkedIn URL").optional().nullable().or(z.literal("")),
+  location: optionalUrl("Must be a valid Google Maps URL"),
+  facebookUrl: optionalUrl("Invalid Facebook URL"),
+  instagramUrl: optionalUrl("Invalid Instagram URL"),
+  youtubeUrl: optionalUrl("Invalid YouTube URL"),
+  tiktokUrl: optionalUrl("Invalid TikTok URL"),
+  linkedinUrl: optionalUrl("Invalid LinkedIn URL"),
 });
