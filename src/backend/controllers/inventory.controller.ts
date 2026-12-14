@@ -1,6 +1,9 @@
-import { Request, Response } from "express";
+import { Request, Response, NextFunction } from "express";
 import { asyncHandler } from "../utils/asyncHandler";
 import { prisma } from "../config/db";
+import { AuthRequest } from "../middlewares/auth";
+import { AppError } from "../utils/AppError";
+import { AuditService } from "../services/audit.service";
 
 export const getLowStock = asyncHandler(async (req: Request, res: Response) => {
   const lowStock = await prisma.inventory.findMany({
@@ -99,3 +102,39 @@ export const getAllInventory = asyncHandler(async (req: Request, res: Response) 
 
   res.status(200).json({ success: true, data: inventory });
 });
+
+export const adjustInventory = async (req: AuthRequest, res: Response, next: NextFunction) => {
+  try {
+    const inventoryId = req.params.id;
+    const quantity = Number(req.body.quantity);
+    const reason = String(req.body.reason || "").trim();
+
+    const updated = await prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT id FROM "Inventory" WHERE id = ${inventoryId} FOR UPDATE`;
+      const current = await tx.inventory.findFirst({
+        where: { id: inventoryId, deletedAt: null },
+        include: { product: true, variant: { include: { product: true } }, warehouse: true },
+      });
+      if (!current) throw new AppError("Inventory record not found", 404, "NOT_FOUND");
+
+      return tx.inventory.update({
+        where: { id: inventoryId },
+        data: { quantityAvailable: quantity, quantity },
+        include: { product: true, variant: { include: { product: true } }, warehouse: true },
+      });
+    });
+
+    await AuditService.logInventoryUpdated(req.user?.id || null, inventoryId, {
+      source: "MANUAL_ADJUSTMENT",
+      quantity: updated.quantityAvailable,
+      reason,
+      productId: updated.productId,
+      variantId: updated.variantId,
+      warehouseId: updated.warehouseId,
+    }, req);
+
+    res.status(200).json({ status: "success", message: "Inventory adjusted successfully", data: updated });
+  } catch (error) {
+    next(error);
+  }
+};

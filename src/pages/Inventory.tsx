@@ -1,12 +1,26 @@
-import React from 'react';
-import { useQuery } from '@tanstack/react-query';
+import React, { useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Card, CardContent, CardHeader, CardTitle } from '@/src/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/src/components/ui/table';
 import { Badge } from '@/src/components/ui/badge';
-import { AlertTriangle, DollarSign, PackageX, Boxes } from 'lucide-react';
-import { getLowStock, getOutOfStock, getInventoryValue, getAllInventory } from '../services/inventory.service';
+import { AlertTriangle, DollarSign, PackageX, Boxes, Settings2, X } from 'lucide-react';
+import { adjustInventory, getLowStock, getOutOfStock, getInventoryValue, getAllInventory } from '../services/inventory.service';
+import { notify } from '../lib/notify';
 
 export function Inventory() {
+  const queryClient = useQueryClient();
+  const [selectedItem, setSelectedItem] = useState<any>(null);
+  const [quantity, setQuantity] = useState('');
+  const [reason, setReason] = useState('');
+  const adjustment = useMutation({
+    mutationFn: () => adjustInventory(selectedItem.id, { quantity: Number(quantity), reason }),
+    onSuccess: () => {
+      notify.success('Inventory updated', 'Stock quantity adjusted successfully.');
+      setSelectedItem(null); setQuantity(''); setReason('');
+      ['all', 'low-stock', 'out-of-stock', 'value'].forEach((key) => queryClient.invalidateQueries({ queryKey: ['inventory', key] }));
+    },
+    onError: (error: any) => notify.apiError(error, 'Failed to adjust inventory.'),
+  });
   const { data: lowStock = [] } = useQuery({
     queryKey: ['inventory', 'low-stock'],
     queryFn: getLowStock,
@@ -179,6 +193,7 @@ export function Inventory() {
                 <TableHead>Reserved</TableHead>
                 <TableHead>Total Quantity</TableHead>
                 <TableHead>Value</TableHead>
+                <TableHead>Action</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -206,6 +221,7 @@ export function Inventory() {
                     <TableCell>{item.quantityReserved}</TableCell>
                     <TableCell>{item.quantity}</TableCell>
                     <TableCell>৳{value.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</TableCell>
+                    <TableCell><button type="button" onClick={() => { setSelectedItem(item); setQuantity(String(item.quantityAvailable)); }} className="inline-flex items-center gap-1 text-xs text-primary hover:underline"><Settings2 size={14} />Adjust</button></TableCell>
                   </TableRow>
                 );
               })}
@@ -213,6 +229,18 @@ export function Inventory() {
           </Table>
         </CardContent>
       </Card>
+
+      {selectedItem && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <form onSubmit={(event) => { event.preventDefault(); adjustment.mutate(); }} className="w-full max-w-md space-y-4 rounded-xl bg-white p-6 shadow-xl">
+            <div className="flex items-center justify-between"><h3 className="text-lg font-semibold">Adjust inventory</h3><button type="button" onClick={() => setSelectedItem(null)}><X size={18} /></button></div>
+            <p className="text-sm text-muted-foreground">{selectedItem.variant ? `${selectedItem.variant.product?.name} - ${selectedItem.variant.sku}` : selectedItem.product?.name}</p>
+            <div><label className="mb-1 block text-sm font-medium">New available quantity</label><input required min="0" step="1" type="number" value={quantity} onChange={(e) => setQuantity(e.target.value)} className="w-full rounded-md border px-3 py-2" /></div>
+            <div><label className="mb-1 block text-sm font-medium">Reason</label><textarea required minLength={3} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. Supplier restock or damaged item correction" className="w-full rounded-md border px-3 py-2" /></div>
+            <div className="flex justify-end gap-2"><button type="button" onClick={() => setSelectedItem(null)} className="rounded-md border px-4 py-2 text-sm">Cancel</button><button type="submit" disabled={adjustment.isPending} className="rounded-md bg-primary px-4 py-2 text-sm text-white disabled:opacity-50">{adjustment.isPending ? 'Saving...' : 'Save adjustment'}</button></div>
+          </form>
+        </div>
+      )}
     </div>
   );
 }
