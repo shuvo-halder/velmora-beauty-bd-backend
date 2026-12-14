@@ -62,9 +62,9 @@ export function mapProductToStorefrontDTO(product: any): StorefrontProduct {
     }
 
     const calculatedStock = v.inventories && v.inventories.length > 0
-      ? v.inventories.reduce((sum: number, inv: any) => sum + Math.max(0, (inv.quantityAvailable ?? inv.quantity ?? 0) - (inv.quantityReserved ?? 0)), 0)
+      ? v.inventories.reduce((sum: number, inv: any) => sum + Math.max(0, inv.quantityAvailable ?? inv.quantity ?? 0), 0)
       : (isSingleVariant && product.inventory
-          ? Math.max(0, (product.inventory.quantityAvailable ?? product.inventory.quantity ?? 0) - (product.inventory.quantityReserved ?? 0))
+          ? Math.max(0, product.inventory.quantityAvailable ?? product.inventory.quantity ?? 0)
           : (v.stock ?? 0));
 
     return {
@@ -85,7 +85,7 @@ export function mapProductToStorefrontDTO(product: any): StorefrontProduct {
   const gallery = images.filter((i: any) => !i.isPrimary);
 
   const rootStock = product.inventory
-    ? Math.max(0, (product.inventory.quantityAvailable ?? product.inventory.quantity ?? 0) - (product.inventory.quantityReserved ?? 0))
+    ? Math.max(0, product.inventory.quantityAvailable ?? product.inventory.quantity ?? 0)
     : (variants.length > 0 ? variants.reduce((sum, v) => sum + v.stock, 0) : 0);
   const rootInStock = product.inventory
     ? rootStock > 0

@@ -84,17 +84,17 @@ export class StorefrontCheckoutService {
         let availableStock = 0;
         if (variant) {
           let totalStock = variant.inventories.reduce(
-            (sum: number, inv: any) => sum + (inv.quantityAvailable - inv.quantityReserved),
+            (sum: number, inv: any) => sum + inv.quantityAvailable,
             0
           );
           if (totalStock === 0 && variant.inventories.length === 0 && product.inventory) {
-            totalStock = product.inventory.quantityAvailable - product.inventory.quantityReserved;
+            totalStock = product.inventory.quantityAvailable;
           }
           availableStock = Math.max(0, totalStock);
         } else if (product.inventory) {
           availableStock = Math.max(
             0,
-            product.inventory.quantityAvailable - product.inventory.quantityReserved
+            product.inventory.quantityAvailable
           );
         }
 
@@ -517,13 +517,13 @@ export class StorefrontCheckoutService {
         if (product.trackInventory) {
           if (variant) {
             let availableStock = variant.inventories.reduce(
-              (sum: number, inv: any) => sum + (inv.quantityAvailable - inv.quantityReserved),
+              (sum: number, inv: any) => sum + inv.quantityAvailable,
               0
             );
 
             const useFallback = availableStock === 0 && variant.inventories.length === 0 && product.inventory;
             if (useFallback) {
-              availableStock = product.inventory.quantityAvailable - product.inventory.quantityReserved;
+              availableStock = product.inventory.quantityAvailable;
             }
 
             if (item.quantity > availableStock) {
@@ -536,7 +536,7 @@ export class StorefrontCheckoutService {
               const updated = await tx.inventory.updateMany({
                 where: {
                   id: product.inventory.id,
-                  quantityAvailable: { gte: item.quantity + product.inventory.quantityReserved }
+                  quantityAvailable: { gte: item.quantity }
                 },
                 data: {
                   quantityAvailable: { decrement: item.quantity },
@@ -554,17 +554,17 @@ export class StorefrontCheckoutService {
               let remaining = item.quantity;
               const allocations: Array<{ warehouseId: string | null; quantity: number }> = [];
               const candidateInventories = [...variant.inventories]
-                .filter((inv: any) => (inv.quantityAvailable - inv.quantityReserved) > 0)
-                .sort((a: any, b: any) => (b.quantityAvailable - b.quantityReserved) - (a.quantityAvailable - a.quantityReserved));
+                .filter((inv: any) => inv.quantityAvailable > 0)
+                .sort((a: any, b: any) => b.quantityAvailable - a.quantityAvailable);
 
               for (const inventory of candidateInventories) {
                 if (remaining <= 0) break;
-                const available = Math.max(0, inventory.quantityAvailable - inventory.quantityReserved);
+                const available = Math.max(0, inventory.quantityAvailable);
                 const allocatedQuantity = Math.min(remaining, available);
                 const updated = await tx.inventory.updateMany({
                   where: {
                     id: inventory.id,
-                    quantityAvailable: { gte: allocatedQuantity + inventory.quantityReserved },
+                    quantityAvailable: { gte: allocatedQuantity },
                   },
                   data: {
                     quantityAvailable: { decrement: allocatedQuantity },
@@ -591,7 +591,7 @@ export class StorefrontCheckoutService {
               throw new AppError(`Inventory tracking is enabled but no inventory record found for "${product.name}"`, 409, "INSUFFICIENT_STOCK");
             }
 
-            const availableStock = product.inventory.quantityAvailable - product.inventory.quantityReserved;
+            const availableStock = product.inventory.quantityAvailable;
 
             if (item.quantity > availableStock) {
               throw new AppError(`Insufficient stock for "${product.name}". Available: ${availableStock}, Requested: ${item.quantity}`, 409, "INSUFFICIENT_STOCK");
@@ -602,7 +602,7 @@ export class StorefrontCheckoutService {
             const updated = await tx.inventory.updateMany({
               where: {
                 id: product.inventory.id,
-                quantityAvailable: { gte: item.quantity + product.inventory.quantityReserved }
+                quantityAvailable: { gte: item.quantity }
               },
               data: {
                 quantityAvailable: { decrement: item.quantity },
