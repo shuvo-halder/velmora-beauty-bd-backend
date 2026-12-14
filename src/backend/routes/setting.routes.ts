@@ -21,7 +21,8 @@ import {
   updateAnalyticsSettingsSchema,
   updateSecuritySettingsSchema,
   updateShippingSettingsSchema,
-  updateTaxSettingsSchema
+  updateTaxSettingsSchema,
+  updateStoreSettingsSchema
 } from "../validators/setting.validator";
 
 const router = express.Router();
@@ -54,7 +55,7 @@ router.get("/tax", requirePermission("Settings", "read"), getTax);
 router.put("/tax", requirePermission("Settings", "write"), validateBody(updateTaxSettingsSchema), updateTax);
 
 router.get('/store', requirePermission('Settings', 'read'), getStore);
-router.put('/store', requirePermission('Settings', 'write'), updateStore);
+router.put('/store', requirePermission('Settings', 'write'), validateBody(updateStoreSettingsSchema), updateStore);
 
 // Courier provider endpoints under settings
 router.get("/couriers", requirePermission("Settings", "read"), CourierController.listProviders);
