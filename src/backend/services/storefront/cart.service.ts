@@ -300,17 +300,17 @@ export class StorefrontCartService {
 
       if (variant) {
         let totalStock = (variant.inventories || []).reduce(
-          (sum: number, inv: any) => sum + (inv.quantityAvailable - inv.quantityReserved),
+          (sum: number, inv: any) => sum + inv.quantityAvailable,
           0
         );
         if (totalStock === 0 && (!variant.inventories || variant.inventories.length === 0) && product.inventory) {
-          totalStock = product.inventory.quantityAvailable - product.inventory.quantityReserved;
+          totalStock = product.inventory.quantityAvailable;
         }
         availableStock = Math.max(0, totalStock);
       } else if (product.inventory) {
         availableStock = Math.max(
           0,
-          product.inventory.quantityAvailable - product.inventory.quantityReserved
+          product.inventory.quantityAvailable
         );
       }
 
@@ -428,7 +428,7 @@ export class StorefrontCartService {
       let availableStock = 0;
       if (cartItem.variant) {
         let totalStock = (cartItem.variant.inventories || []).reduce(
-          (sum: number, inv: any) => sum + (inv.quantityAvailable - inv.quantityReserved),
+          (sum: number, inv: any) => sum + inv.quantityAvailable,
           0
         );
         if (
@@ -437,14 +437,13 @@ export class StorefrontCartService {
           cartItem.product.inventory
         ) {
           totalStock =
-            cartItem.product.inventory.quantityAvailable -
-            cartItem.product.inventory.quantityReserved;
+            cartItem.product.inventory.quantityAvailable;
         }
         availableStock = Math.max(0, totalStock);
       } else if (cartItem.product.inventory) {
         availableStock = Math.max(
           0,
-          cartItem.product.inventory.quantityAvailable - cartItem.product.inventory.quantityReserved
+            cartItem.product.inventory.quantityAvailable
         );
       }
 
