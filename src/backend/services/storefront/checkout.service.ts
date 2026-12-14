@@ -481,7 +481,7 @@ export class StorefrontCheckoutService {
       // 3. Re-read fresh Product / Variant pricing and Inventory state inside transaction
       const validatedItems = [];
       let subtotal = new Prisma.Decimal(0);
-      const itemWarehouseMap = new Map<string, string | null>();
+      const itemWarehouseAllocations = new Map<string, Array<{ warehouseId: string | null; quantity: number }>>();
 
       for (const item of cart.items) {
         const product = await tx.product.findUnique({
@@ -497,7 +497,7 @@ export class StorefrontCheckoutService {
         if (item.variantId) {
           variant = await tx.productVariant.findUnique({
             where: { id: item.variantId },
-            include: { inventories: true },
+            include: { inventories: { where: { deletedAt: null } } },
           });
 
           if (!variant || !variant.isActive || variant.deletedAt) {
@@ -549,33 +549,42 @@ export class StorefrontCheckoutService {
               if (previousAvailable >= threshold && (previousAvailable - item.quantity) < threshold) {
                 lowStockAlerts.push({ product, variant, currentStock: previousAvailable - item.quantity, threshold });
               }
-              itemWarehouseMap.set(item.id, product.inventory.warehouseId || null);
+              itemWarehouseAllocations.set(item.id, [{ warehouseId: product.inventory.warehouseId || null, quantity: item.quantity }]);
             } else {
-              const targetInventory = variant.inventories.find(
-                (inv: any) => (inv.quantityAvailable - inv.quantityReserved) >= item.quantity
-              ) || variant.inventories[0];
+              let remaining = item.quantity;
+              const allocations: Array<{ warehouseId: string | null; quantity: number }> = [];
+              const candidateInventories = [...variant.inventories]
+                .filter((inv: any) => (inv.quantityAvailable - inv.quantityReserved) > 0)
+                .sort((a: any, b: any) => (b.quantityAvailable - b.quantityReserved) - (a.quantityAvailable - a.quantityReserved));
 
-              if (targetInventory) {
-                const previousAvailable = targetInventory.quantityAvailable;
-                const threshold = targetInventory.lowStockThreshold;
+              for (const inventory of candidateInventories) {
+                if (remaining <= 0) break;
+                const available = Math.max(0, inventory.quantityAvailable - inventory.quantityReserved);
+                const allocatedQuantity = Math.min(remaining, available);
                 const updated = await tx.inventory.updateMany({
                   where: {
-                    id: targetInventory.id,
-                    quantityAvailable: { gte: item.quantity + targetInventory.quantityReserved }
+                    id: inventory.id,
+                    quantityAvailable: { gte: allocatedQuantity + inventory.quantityReserved },
                   },
                   data: {
-                    quantityAvailable: { decrement: item.quantity },
-                    quantity: { decrement: item.quantity },
+                    quantityAvailable: { decrement: allocatedQuantity },
+                    quantity: { decrement: allocatedQuantity },
                   },
                 });
                 if (updated.count === 0) {
                   throw new AppError(`Insufficient stock for "${product.name}" during checkout.`, 409, "INSUFFICIENT_STOCK");
                 }
-                if (previousAvailable >= threshold && (previousAvailable - item.quantity) < threshold) {
-                  lowStockAlerts.push({ product, variant, currentStock: previousAvailable - item.quantity, threshold });
+                allocations.push({ warehouseId: inventory.warehouseId || null, quantity: allocatedQuantity });
+                remaining -= allocatedQuantity;
+                if (inventory.quantityAvailable >= inventory.lowStockThreshold && (inventory.quantityAvailable - allocatedQuantity) < inventory.lowStockThreshold) {
+                  lowStockAlerts.push({ product, variant, currentStock: inventory.quantityAvailable - allocatedQuantity, threshold: inventory.lowStockThreshold });
                 }
-                itemWarehouseMap.set(item.id, targetInventory.warehouseId || null);
               }
+
+              if (remaining > 0) {
+                throw new AppError(`Insufficient stock for "${product.name}" during checkout.`, 409, "INSUFFICIENT_STOCK");
+              }
+              itemWarehouseAllocations.set(item.id, allocations);
             }
           } else {
             if (!product.inventory) {
@@ -606,7 +615,7 @@ export class StorefrontCheckoutService {
             if (previousAvailable >= threshold && (previousAvailable - item.quantity) < threshold) {
               lowStockAlerts.push({ product, variant: null, currentStock: previousAvailable - item.quantity, threshold });
             }
-            itemWarehouseMap.set(item.id, product.inventory.warehouseId || null);
+            itemWarehouseAllocations.set(item.id, [{ warehouseId: product.inventory.warehouseId || null, quantity: item.quantity }]);
           }
         }
 
@@ -771,19 +780,22 @@ export class StorefrontCheckoutService {
       });
 
       // 8. Create Order Items
-      const orderItemPayloads = validatedItems.map((item) => ({
-        orderId: newOrder.id,
-        productId: item.productId,
-        productVariantId: item.variantId || null,
-        warehouseId: itemWarehouseMap.get(item.id) || null,
-        quantity: item.quantity,
-        price: item.unitPrice,
-        productName: item.productName,
-        productSku: item.productSlug,
-        variantSku: item.variantSku,
-        subtotal: item.subtotal,
-        total: item.subtotal,
-      }));
+      const orderItemPayloads = validatedItems.flatMap((item) => {
+        const allocations = itemWarehouseAllocations.get(item.id) || [{ warehouseId: null, quantity: item.quantity }];
+        return allocations.map((allocation) => ({
+          orderId: newOrder.id,
+          productId: item.productId,
+          productVariantId: item.variantId || null,
+          warehouseId: allocation.warehouseId,
+          quantity: allocation.quantity,
+          price: item.unitPrice,
+          productName: item.productName,
+          productSku: item.productSlug,
+          variantSku: item.variantSku,
+          subtotal: item.unitPrice.mul(allocation.quantity),
+          total: item.unitPrice.mul(allocation.quantity),
+        }));
+      });
 
       await tx.orderItem.createMany({
         data: orderItemPayloads,
