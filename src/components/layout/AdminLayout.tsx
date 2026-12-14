@@ -27,7 +27,7 @@ export function AdminLayout() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-muted/40 print:bg-white print:min-h-0">
+    <div className="relative min-h-screen bg-[radial-gradient(circle_at_top_right,hsl(var(--primary)/0.06),transparent_28rem)] bg-background print:bg-white print:min-h-0">
       <div className="print:hidden">
         <Sidebar isOpen={isSidebarOpen} onToggle={() => setSidebarOpen(!isSidebarOpen)} />
       </div>
@@ -40,9 +40,9 @@ export function AdminLayout() {
           <Header onMenuClick={() => setSidebarOpen(!isSidebarOpen)} isSidebarOpen={isSidebarOpen} />
         </div>
         
-        <main className="flex-1 p-4 md:p-6 max-w-7xl mx-auto w-full print:p-0 print:m-0 print:max-w-none print:w-full print:block">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 max-w-[1600px] mx-auto w-full print:p-0 print:m-0 print:max-w-none print:w-full print:block">
           {pathnames.length > 0 && (
-            <nav className="flex items-center text-sm text-muted-foreground mb-6 overflow-x-auto whitespace-nowrap py-1 print:hidden" aria-label="Breadcrumb">
+            <nav className="flex items-center text-xs font-medium text-muted-foreground mb-6 overflow-x-auto whitespace-nowrap py-1 print:hidden" aria-label="Breadcrumb">
               <Link to="/" className="hover:text-foreground transition-colors shrink-0">Home</Link>
               {pathnames.map((value, index) => {
                 const to = `/${pathnames.slice(0, index + 1).join('/')}`;
