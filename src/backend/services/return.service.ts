@@ -280,7 +280,10 @@ export class AdminReturnService {
 
           await tx.inventory.update({
             where: { id: targetInv.id },
-            data: { quantityAvailable: { increment: item.quantity } },
+            data: {
+              quantityAvailable: { increment: item.quantity },
+              quantity: { increment: item.quantity },
+            },
           });
         } else {
           // Historical order fallback with NULL warehouseId
@@ -300,7 +303,10 @@ export class AdminReturnService {
           } else if (matchingInventories.length === 1) {
             await tx.inventory.update({
               where: { id: matchingInventories[0].id },
-              data: { quantityAvailable: { increment: item.quantity } },
+              data: {
+                quantityAvailable: { increment: item.quantity },
+                quantity: { increment: item.quantity },
+              },
             });
           } else {
             throw new AppError(

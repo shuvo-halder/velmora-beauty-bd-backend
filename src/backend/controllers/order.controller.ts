@@ -330,7 +330,10 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response, next: N
 
             await tx.inventory.update({
               where: { id: inv.id },
-              data: { quantityAvailable: { increment: item.quantity } }
+              data: {
+                quantityAvailable: { increment: item.quantity },
+                quantity: { increment: item.quantity },
+              }
             });
           } else {
             // Historical order fallback with NULL warehouseId
@@ -350,7 +353,10 @@ export const updateOrderStatus = async (req: AuthRequest, res: Response, next: N
             } else if (matchingInventories.length === 1) {
               await tx.inventory.update({
                 where: { id: matchingInventories[0].id },
-                data: { quantityAvailable: { increment: item.quantity } }
+                data: {
+                  quantityAvailable: { increment: item.quantity },
+                  quantity: { increment: item.quantity },
+                }
               });
             } else {
               throw new AppError(
