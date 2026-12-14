@@ -22,12 +22,18 @@ export const updateBrandingSettingsSchema = z.object({
   adminPanelName: z.string().optional(),
   adminPanelLogo: z.string().optional(),
   invoiceLogo: z.string().optional(),
+  emailHeaderLogo: z.string().optional().nullable(),
   primaryColor: z.string().optional(),
   footerText: z.string().optional(),
   defaultLanguage: z.string().optional(),
   defaultCurrency: z.string().optional(),
   defaultTimezone: z.string().optional(),
 });
+
+const optionalEmail = z.preprocess(
+  (value) => typeof value === "string" && value.trim() === "" ? null : value,
+  z.string().trim().email("Invalid email format").nullable().optional(),
+);
 
 export const updateSEOSettingsSchema = z.object({
   metaTitle: z.string().optional(),
@@ -49,7 +55,7 @@ export const updateSMTPSettingsSchema = z.object({
   port: z.number().int().optional(),
   username: z.string().optional(),
   password: z.string().optional(),
-  fromEmail: z.string().email().optional(),
+  fromEmail: optionalEmail,
   fromName: z.string().optional(),
   secure: z.boolean().optional(),
   enabled: z.boolean().optional(),

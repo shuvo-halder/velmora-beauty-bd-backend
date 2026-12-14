@@ -95,12 +95,16 @@ export class StorefrontSettingService {
       shipping: shipping ? {
         insideDhakaCharge: Number(shipping.insideDhakaCharge ?? 60),
         outsideDhakaCharge: Number(shipping.outsideDhakaCharge ?? 120),
+        defaultShippingCost: Number(shipping.defaultShippingCost ?? shipping.insideDhakaCharge ?? 60),
+        flatRateShippingFee: Number(shipping.defaultShippingCost ?? shipping.insideDhakaCharge ?? 60),
         freeShippingThreshold: shipping.freeShippingThreshold !== null && shipping.freeShippingThreshold !== undefined ? Number(shipping.freeShippingThreshold) : 2000,
         freeShippingEnabled: Boolean(shipping.freeShippingEnabled ?? shipping.enableFreeShipping ?? true),
         currency: "BDT"
       } : {
         insideDhakaCharge: 60,
         outsideDhakaCharge: 120,
+        defaultShippingCost: 60,
+        flatRateShippingFee: 60,
         freeShippingThreshold: 2000,
         freeShippingEnabled: true,
         currency: "BDT"

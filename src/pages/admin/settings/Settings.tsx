@@ -86,6 +86,7 @@ export function Settings() {
     if (activeTab === "Shipping") {
       const inside = Number(formData.insideDhakaCharge ?? 60);
       const outside = Number(formData.outsideDhakaCharge ?? 120);
+      const defaultCost = Number(formData.defaultShippingCost ?? formData.insideDhakaCharge ?? 60);
       const threshold = Number(formData.freeShippingThreshold ?? 2000);
 
       if (isNaN(inside) || inside < 0) {
@@ -96,6 +97,12 @@ export function Settings() {
       }
       if (isNaN(outside) || outside < 0) {
         const msg = "Outside Dhaka charge must be a valid non-negative number.";
+        setValidationError(msg);
+        notify.error("Validation Error", msg);
+        return;
+      }
+      if (isNaN(defaultCost) || defaultCost < 0) {
+        const msg = "Default shipping cost must be a valid non-negative number.";
         setValidationError(msg);
         notify.error("Validation Error", msg);
         return;
@@ -310,6 +317,13 @@ export function Settings() {
                         folder="settings/branding"
                         placeholder="Upload or enter Invoice Logo URL"
                       />
+                      <MediaUploaderInput
+                        label="Transactional Email Header Logo"
+                        value={formData.emailHeaderLogo || ""}
+                        onChange={(url) => setFormData((prev: any) => ({ ...prev, emailHeaderLogo: url }))}
+                        folder="settings/branding"
+                        placeholder="Upload or enter Email Header Logo URL"
+                      />
                       <div>
                         <label className="text-sm font-medium mb-1 block">Primary Brand Color</label>
                         <div className="flex gap-2 items-center">
@@ -410,15 +424,6 @@ export function Settings() {
                       <div>
                         <label className="text-sm font-medium mb-1 block">From Name</label>
                         <Input name="fromName" value={formData.fromName || ""} onChange={handleChange} placeholder="Store Notifications" />
-                      </div>
-                      <div className="sm:col-span-2">
-                        <MediaUploaderInput
-                          label="Transactional Email Header Logo"
-                          value={formData.emailHeaderLogo || ""}
-                          onChange={(url) => setFormData((prev: any) => ({ ...prev, emailHeaderLogo: url }))}
-                          folder="settings/email"
-                          placeholder="Upload or enter Email Header Logo URL"
-                        />
                       </div>
                     </div>
 
@@ -614,6 +619,19 @@ export function Settings() {
                           placeholder="120"
                         />
                         <p className="text-xs text-muted-foreground mt-1">Standard delivery charge for orders outside Dhaka.</p>
+                      </div>
+                      <div>
+                        <label className="text-sm font-medium mb-1 block">Default Shipping Cost (BDT)</label>
+                        <Input
+                          name="defaultShippingCost"
+                          type="number"
+                          step="1"
+                          min="0"
+                          value={formData.defaultShippingCost ?? formData.insideDhakaCharge ?? 60}
+                          onChange={handleChange}
+                          placeholder="60"
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">Fallback shipping cost used by integrations that do not select a delivery zone.</p>
                       </div>
                     </div>
 
