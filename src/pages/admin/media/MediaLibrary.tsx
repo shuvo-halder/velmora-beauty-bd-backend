@@ -122,6 +122,33 @@ export function MediaLibrary() {
     return matchesSearch && matchesFolder;
   });
 
+  // Resolve usage for visible assets so the delete state is clear without opening a details dialog.
+  const { data: usageByAssetId = {} } = useQuery<Record<string, MediaUsageResult>>({
+    queryKey: ['media-usage-summary', filteredAssets.map((asset) => asset.id).join(',')],
+    queryFn: async () => {
+      const entries = await Promise.all(filteredAssets.map(async (asset) => {
+        try {
+          return [asset.id, await mediaService.getAssetUsage(asset.id)] as const;
+        } catch {
+          return [asset.id, { used: false, referenceCount: 0, references: [] }] as const;
+        }
+      }));
+      return Object.fromEntries(entries);
+    },
+    enabled: canRead && filteredAssets.length > 0,
+    staleTime: 30_000,
+  });
+
+  const getUsageLabel = (assetId: string) => {
+    const usage = usageByAssetId[assetId];
+    if (!usage) return { label: 'Checking usage…', className: 'bg-black/60 text-white' };
+    if (!usage.used) return { label: 'Unused · Safe to delete', className: 'bg-emerald-600/90 text-white' };
+    return {
+      label: `Used in ${usage.referenceCount} ${usage.referenceCount === 1 ? 'place' : 'places'}`,
+      className: 'bg-amber-600/90 text-white',
+    };
+  };
+
   // Copy to clipboard
   const handleCopyUrl = (url: string, id: string) => {
     navigator.clipboard.writeText(url);
@@ -511,6 +538,11 @@ export function MediaLibrary() {
                   </Badge>
                 )}
 
+                {/* Usage status is visible before delete action */}
+                <div className={`absolute left-2 bottom-[9.25rem] z-10 rounded px-1.5 py-1 text-[9px] font-bold leading-none shadow-sm backdrop-blur-sm ${getUsageLabel(asset.id).className}`}>
+                  {getUsageLabel(asset.id).label}
+                </div>
+
                 {/* Image Container */}
                 <div
                   className="h-36 w-full bg-slate-100 dark:bg-slate-900 flex items-center justify-center p-2 cursor-pointer overflow-hidden"
@@ -585,6 +617,7 @@ export function MediaLibrary() {
                 <th className="p-3">Folder</th>
                 <th className="p-3">Dimensions</th>
                 <th className="p-3">Size</th>
+                <th className="p-3">Usage</th>
                 <th className="p-3 text-right">Actions</th>
               </tr>
             </thead>
@@ -623,6 +656,11 @@ export function MediaLibrary() {
                       {asset.width && asset.height ? `${asset.width}x${asset.height}` : 'N/A'}
                     </td>
                     <td className="p-3 text-xs text-muted-foreground">{formatBytes(asset.size)}</td>
+                    <td className="p-3">
+                      <Badge className={`text-[10px] ${getUsageLabel(asset.id).className}`}>
+                        {getUsageLabel(asset.id).label}
+                      </Badge>
+                    </td>
                     <td className="p-3 text-right">
                       <div className="flex items-center justify-end gap-1">
                         <Button
