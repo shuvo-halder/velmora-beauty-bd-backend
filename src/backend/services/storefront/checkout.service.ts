@@ -540,6 +540,7 @@ export class StorefrontCheckoutService {
                 },
                 data: {
                   quantityAvailable: { decrement: item.quantity },
+                  quantity: { decrement: item.quantity },
                 },
               });
               if (updated.count === 0) {
@@ -564,6 +565,7 @@ export class StorefrontCheckoutService {
                   },
                   data: {
                     quantityAvailable: { decrement: item.quantity },
+                    quantity: { decrement: item.quantity },
                   },
                 });
                 if (updated.count === 0) {
@@ -595,6 +597,7 @@ export class StorefrontCheckoutService {
               },
               data: {
                 quantityAvailable: { decrement: item.quantity },
+                quantity: { decrement: item.quantity },
               },
             });
             if (updated.count === 0) {
