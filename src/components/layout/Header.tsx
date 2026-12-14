@@ -55,7 +55,7 @@ export function Header({ onMenuClick, isSidebarOpen }: HeaderProps) {
   };
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-4 border-b bg-background px-4 md:px-6 shadow-sm">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border/70 bg-background/85 px-4 shadow-sm backdrop-blur-xl md:gap-4 md:px-6">
       <Button variant="ghost" size="icon" onClick={onMenuClick} className="md:hidden">
         <Menu className="h-5 w-5" />
         <span className="sr-only">Toggle menu</span>
@@ -81,26 +81,26 @@ export function Header({ onMenuClick, isSidebarOpen }: HeaderProps) {
             <Input
               type="search"
               aria-label="Search"
-              placeholder="Search..."
-              className="w-full appearance-none bg-background pl-8 shadow-none md:w-2/3 lg:w-1/3"
+              placeholder="Search products, orders, customers..."
+              className="h-9 w-full appearance-none rounded-lg border-border/70 bg-muted/40 pl-8 text-sm shadow-none transition-colors focus:bg-background md:w-2/3 lg:w-1/2"
             />
           </div>
         </form>
       </div>
       
       <div className="flex items-center gap-2">
-        <Button variant="ghost" size="icon" onClick={toggleTheme}>
+        <Button variant="ghost" size="icon" onClick={toggleTheme} className="rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground">
           {isDark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
           <span className="sr-only">Toggle theme</span>
         </Button>
-        <Button variant="ghost" size="icon" className="mr-2">
+        <Button variant="ghost" size="icon" className="mr-1 rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground md:mr-2">
           <Bell className="h-5 w-5" />
           <span className="sr-only">Notifications</span>
         </Button>
         
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <div className="h-8 w-8 rounded-full bg-primary/20 flex items-center justify-center text-primary font-semibold text-sm cursor-pointer border border-primary/30">
+            <div className="h-9 w-9 rounded-full bg-gradient-to-br from-primary to-blue-700 flex items-center justify-center text-primary-foreground font-semibold text-sm cursor-pointer border-2 border-background shadow-md ring-1 ring-primary/20">
               {user?.firstName?.charAt(0) || user?.email?.charAt(0).toUpperCase() || 'A'}
             </div>
           </DropdownMenuTrigger>

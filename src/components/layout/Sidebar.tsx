@@ -342,14 +342,14 @@ export function Sidebar({ isOpen, onToggle }: SidebarProps) {
       <aside
         className={cn(
           "fixed inset-y-0 left-0 z-50 flex flex-col",
-          "bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100",
-          "border-r border-slate-200 dark:border-slate-800 shadow-xl",
+          "bg-card/95 dark:bg-slate-900 text-slate-900 dark:text-slate-100",
+          "border-r border-slate-200/80 dark:border-slate-800 shadow-[8px_0_30px_rgba(15,23,42,0.04)] backdrop-blur-xl",
           "transition-all duration-300 ease-in-out",
           isOpen ? "w-64 translate-x-0" : "w-16 -translate-x-full md:translate-x-0"
         )}
       >
         {/* Header Section */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200 dark:border-slate-800 shrink-0">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-200/80 dark:border-slate-800 shrink-0 bg-gradient-to-r from-primary/[0.04] to-transparent">
           {isOpen ? (
             <div className="flex items-center gap-2.5 overflow-hidden">
               {logoSource && !logoError ? (
